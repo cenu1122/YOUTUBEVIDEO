@@ -1,4 +1,4 @@
-VRERTOIJA 3
+VERZIJA 5
 <!DOCTYPE html>
 <html lang="bs">
 <head>
@@ -6,12 +6,10 @@ VRERTOIJA 3
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 
-<title>Moji crtani filmovi - Dijagnostika</title>
+<title>Moji crtani filmovi - Verzija 3</title>
 
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
@@ -38,20 +36,21 @@ main {
   border-radius: 15px;
 }
 
-h2 {
-  color: #93c5fd;
+h2 { color: #93c5fd; }
+
+button, select {
+  padding: 14px;
+  margin: 7px 0;
+  border: none;
+  border-radius: 10px;
+  font-size: 16px;
+  font-weight: bold;
 }
 
 button {
   display: block;
   width: 100%;
-  padding: 17px;
-  margin: 12px 0;
-  border: none;
-  border-radius: 10px;
   color: white;
-  font-size: 18px;
-  font-weight: bold;
   cursor: pointer;
 }
 
@@ -60,20 +59,15 @@ button:disabled {
   cursor: not-allowed;
 }
 
-.tom {
-  background: #0e7490;
-}
+.tom { background: #0e7490; }
+.pink { background: #be185d; }
+.tom:hover { background: #155e75; }
+.pink:hover { background: #9d174d; }
 
-.pink {
-  background: #be185d;
-}
-
-.tom:hover {
-  background: #155e75;
-}
-
-.pink:hover {
-  background: #9d174d;
+#episodeSelect {
+  width: 100%;
+  background: #334155;
+  color: white;
 }
 
 .video {
@@ -97,6 +91,44 @@ button:disabled {
   width: 100%;
   height: 100%;
   border: 0;
+}
+
+#videoArea:fullscreen {
+  background: black;
+  width: 100%;
+  height: 100%;
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+#videoArea:fullscreen .video {
+  width: 100%;
+  max-height: 80vh;
+  margin: 0 auto;
+}
+
+#videoArea:fullscreen .video iframe {
+  height: 100%;
+}
+
+#videoArea:fullscreen .videoControls {
+  max-width: 850px;
+  width: 100%;
+  margin: 10px auto;
+}
+
+.videoControls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.videoControls button {
+  flex: 1;
+  min-width: 120px;
 }
 
 #playerStatus {
@@ -131,17 +163,9 @@ button:disabled {
   color: #fca5a5;
 }
 
-.log-warning {
-  color: #facc15;
-}
-
-.log-success {
-  color: #4ade80;
-}
-
-.log-info {
-  color: #93c5fd;
-}
+.log-warning { color: #facc15; }
+.log-success { color: #4ade80; }
+.log-info { color: #93c5fd; }
 
 #clearLogs {
   display: inline-block;
@@ -166,41 +190,67 @@ footer {
 </header>
 
 <main>
-  <div class="card">
+<div class="card">
 
-    <h2>Izaberi crtani film</h2>
+  <h2>Izaberi seriju</h2>
 
-    <button class="tom" id="tomButton" disabled>
-      🐱 TOM I JERRY
-    </button>
+  <button class="tom" id="tomButton" disabled>
+    🐱 TOM I JERRY
+  </button>
 
-    <button class="pink" id="pinkButton" disabled>
-      🐆 PINK PANTHER
-    </button>
+  <button class="pink" id="pinkButton" disabled>
+    🐆 PINK PANTHER
+  </button>
 
-    <p id="playerStatus">
-      ⏳ Učitavanje YouTube playera...
-    </p>
+  <p id="playerStatus">
+    ⏳ Učitavanje YouTube playera...
+  </p>
+
+  <div id="videoArea">
 
     <div class="video">
       <div id="player"></div>
     </div>
 
-    <div id="diagnostics">
+    <h3 id="episodeTitle">Nije izabrana epizoda</h3>
 
-      <h3>🔧 DIJAGNOSTIKA – GREŠKE</h3>
+    <label for="episodeSelect">Izaberi epizodu:</label>
 
-      <button id="clearLogs" type="button">
-        🗑 Obriši poruke
+    <select id="episodeSelect" disabled>
+      <option>Prvo izaberi seriju</option>
+    </select>
+
+    <div class="videoControls">
+      <button class="tom" id="previousButton" disabled>
+        ◀ Prethodni
       </button>
 
-      <div id="diagnosticLog">
-        Čekam poruke...
-      </div>
+      <button class="tom" id="nextButton" disabled>
+        Sljedeći ▶
+      </button>
 
+      <button class="pink" id="fullscreenButton">
+        ⛶ Cijeli ekran
+      </button>
     </div>
 
+    <p id="episodeCount">Nema učitanih epizoda.</p>
+
   </div>
+
+  <div id="diagnostics">
+    <h3>🔧 DIJAGNOSTIKA – GREŠKE</h3>
+
+    <button id="clearLogs" type="button">
+      🗑 Obriši poruke
+    </button>
+
+    <div id="diagnosticLog">
+      Čekam poruke...
+    </div>
+  </div>
+
+</div>
 </main>
 
 <footer>
@@ -213,98 +263,78 @@ footer {
 // DIJAGNOSTIČKI SISTEM
 // =====================================
 
-const diagnosticLog = document.getElementById("diagnosticLog");
+const diagnosticLog =
+  document.getElementById("diagnosticLog");
 
 function addDiagnostic(type, message) {
-
   const line = document.createElement("div");
-
   const time = new Date().toLocaleTimeString();
 
   line.textContent =
     "[" + time + "] [" + type + "] " + message;
 
-  if (type === "UPOZORENJE") {
+  if (type === "UPOZORENJE")
     line.className = "log-warning";
-  }
 
-  if (type === "USPJEH") {
+  if (type === "USPJEH")
     line.className = "log-success";
-  }
 
-  if (type === "INFO") {
+  if (type === "INFO")
     line.className = "log-info";
-  }
 
   diagnosticLog.appendChild(line);
-
   diagnosticLog.scrollTop = diagnosticLog.scrollHeight;
 }
 
-// JavaScript greške
 window.addEventListener("error", function(event) {
-
   if (event.target && event.target !== window) {
-
     const element = event.target;
-
     const source =
       element.src || element.href || element.tagName;
 
     addDiagnostic("RESURS NIJE UČITAN", source);
-
     return;
   }
 
-  let message = event.message || "Nepoznata JavaScript greška.";
+  let message =
+    event.message || "Nepoznata JavaScript greška.";
 
-  if (event.filename) {
+  if (event.filename)
     message += " | Fajl: " + event.filename;
-  }
 
-  if (event.lineno) {
+  if (event.lineno)
     message += " | Linija: " + event.lineno;
-  }
 
   addDiagnostic("GREŠKA", message);
-
 }, true);
 
-// Promise greške
 window.addEventListener("unhandledrejection", function(event) {
-
   const reason = event.reason;
 
   addDiagnostic(
     "PROMISE GREŠKA",
     reason?.stack || reason?.message || String(reason)
   );
-
 });
 
-// Presretanje console.error
 const originalConsoleError = console.error.bind(console);
 
 console.error = function(...args) {
-
   addDiagnostic(
     "GREŠKA",
-    args.map(arg => {
-      if (arg instanceof Error) {
-        return arg.stack || arg.message;
-      }
-      return String(arg);
-    }).join(" ")
+    args.map(arg =>
+      arg instanceof Error
+        ? arg.stack || arg.message
+        : String(arg)
+    ).join(" ")
   );
 
   originalConsoleError(...args);
 };
 
-// Presretanje console.warn
 const originalConsoleWarn = console.warn.bind(console);
 
 console.warn = function(...args) {
-
   addDiagnostic(
     "UPOZORENJE",
     args.map(arg => String(arg)).join(" ")
@@ -313,16 +343,29 @@ console.warn = function(...args) {
   originalConsoleWarn(...args);
 };
 
-// Brisanje poruka
-document.getElementById("clearLogs").addEventListener("click", function() {
-
+document.getElementById("clearLogs")
+.addEventListener("click", function() {
   diagnosticLog.innerHTML = "";
-
   addDiagnostic("INFO", "Dijagnostički zapis je obrisan.");
-
 });
 
 addDiagnostic("USPJEH", "Dijagnostički sistem je pokrenut.");
+
+
+// =====================================
+// YOUTUBE LISTE
+// =====================================
+
+// Tom i Jerry: Warner Bros. Classics plejlista.
+// Pink Panther: službeni kanal, najnovije objave.
+
+const TOM_PLAYLIST =
+  "PLnurtxqhggI8K3MRsOVOD6kF682zwUMp6";
+
+const PINK_CHANNEL =
+  "UCFeUyPY6W8qX8w2o6oSiRmw";
+
+const MAX_EPISODES = 20;
 
 
 // =====================================
@@ -332,27 +375,265 @@ addDiagnostic("USPJEH", "Dijagnostički sistem je pokrenut.");
 let player = null;
 let playerReady = false;
 
-const tomButton = document.getElementById("tomButton");
-const pinkButton = document.getElementById("pinkButton");
-const statusText = document.getElementById("playerStatus");
+let currentSeries = null;
+let currentEpisodes = [];
+let currentIndex = 0;
+
+const tomButton =
+  document.getElementById("tomButton");
+
+const pinkButton =
+  document.getElementById("pinkButton");
+
+const previousButton =
+  document.getElementById("previousButton");
+
+const nextButton =
+  document.getElementById("nextButton");
+
+const episodeSelect =
+  document.getElementById("episodeSelect");
+
+const episodeTitle =
+  document.getElementById("episodeTitle");
+
+const episodeCount =
+  document.getElementById("episodeCount");
+
+const statusText =
+  document.getElementById("playerStatus");
 
 function setStatus(message) {
-
   statusText.textContent = message;
-
   addDiagnostic("INFO", message);
-
 }
 
-// YouTube poziva ovu funkciju kada se API učita.
-window.onYouTubeIframeAPIReady = function() {
 
+// =====================================
+// PRIKAZ EPIZODA
+// =====================================
+
+function updateEpisodeControls() {
+  const total = currentEpisodes.length;
+
+  previousButton.disabled =
+    !playerReady || total === 0 || currentIndex <= 0;
+
+  nextButton.disabled =
+    !playerReady || total === 0 || currentIndex >= total - 1;
+
+  episodeSelect.disabled = total === 0;
+
+  episodeCount.textContent = total
+    ? "Epizoda " + (currentIndex + 1) + " od " + total
+    : "Nema učitanih epizoda.";
+}
+
+function fillEpisodeList() {
+  if (!playerReady || !player) return;
+
+  const playlist = player.getPlaylist();
+
+  if (!playlist || playlist.length === 0) {
+    addDiagnostic(
+      "UPOZORENJE",
+      "YouTube još nije vratio listu epizoda."
+    );
+    return;
+  }
+
+  currentEpisodes = playlist.slice(0, MAX_EPISODES);
+
+  const actualIndex = player.getPlaylistIndex();
+
+  currentIndex =
+    actualIndex >= 0 && actualIndex < currentEpisodes.length
+      ? actualIndex
+      : 0;
+
+  episodeSelect.innerHTML = "";
+
+  currentEpisodes.forEach(function(videoId, index) {
+    const option = document.createElement("option");
+
+    option.value = index;
+    option.textContent = "Epizoda " + (index + 1);
+
+    episodeSelect.appendChild(option);
+  });
+
+  episodeSelect.value = currentIndex;
+
+  episodeTitle.textContent =
+    currentSeries + " – epizoda " + (currentIndex + 1);
+
+  updateEpisodeControls();
+
+  addDiagnostic(
+    "USPJEH",
+    "Učitano " + currentEpisodes.length +
+    " epizoda za " + currentSeries + "."
+  );
+}
+
+
+// =====================================
+// IZBOR SERIJE
+// =====================================
+
+function loadSeries(series) {
+  if (!playerReady || !player) {
+    addDiagnostic("GREŠKA", "Player još nije spreman.");
+    return;
+  }
+
+  currentSeries = series;
+  currentEpisodes = [];
+  currentIndex = 0;
+
+  episodeSelect.innerHTML =
+    '<option>Učitavam epizode...</option>';
+
+  episodeSelect.disabled = true;
+  previousButton.disabled = true;
+  nextButton.disabled = true;
+
+  episodeTitle.textContent =
+    "Učitavam " + series + "...";
+
+  episodeCount.textContent =
+    "⏳ Učitavanje liste...";
+
+  try {
+    setStatus("⏳ Učitavam listu: " + series);
+
+    if (series === "Tom i Jerry") {
+      player.loadPlaylist({
+        list: TOM_PLAYLIST,
+        listType: "playlist",
+        index: 0
+      });
+    }
+
+    if (series === "Pink Panther") {
+      player.loadPlaylist({
+        list: PINK_CHANNEL,
+        listType: "user_uploads",
+        index: 0
+      });
+    }
+
+    // Sačekaj da YouTube vrati listu.
+    setTimeout(function() {
+      if (currentSeries === series) {
+        fillEpisodeList();
+      }
+    }, 3000);
+
+  } catch (error) {
+    addDiagnostic(
+      "GREŠKA",
+      "Greška pri učitavanju liste: " + error.message
+    );
+
+    setStatus("❌ Nije moguće učitati listu.");
+  }
+}
+
+
+// =====================================
+// PRETHODNA I SLJEDEĆA EPIZODA
+// =====================================
+
+function playEpisode(index) {
+  if (!playerReady || !player) return;
+
+  if (index < 0 || index >= currentEpisodes.length)
+    return;
+
+  currentIndex = index;
+
+  try {
+    player.playVideoAt(currentIndex);
+
+    episodeSelect.value = currentIndex;
+
+    episodeTitle.textContent =
+      currentSeries + " – epizoda " + (currentIndex + 1);
+
+    updateEpisodeControls();
+
+    addDiagnostic(
+      "INFO",
+      "Pokrećem epizodu " + (currentIndex + 1) +
+      " u seriji " + currentSeries + "."
+    );
+
+  } catch (error) {
+    addDiagnostic("GREŠKA", error.message);
+  }
+}
+
+previousButton.addEventListener("click", function() {
+  if (currentIndex > 0) {
+    playEpisode(currentIndex - 1);
+  }
+});
+
+nextButton.addEventListener("click", function() {
+  if (currentIndex < currentEpisodes.length - 1) {
+    playEpisode(currentIndex + 1);
+  }
+});
+
+episodeSelect.addEventListener("change", function() {
+  playEpisode(Number(episodeSelect.value));
+});
+
+
+// =====================================
+// DUGMAD ZA SERIJE
+// =====================================
+
+tomButton.addEventListener("click", function() {
+  loadSeries("Tom i Jerry");
+});
+
+pinkButton.addEventListener("click", function() {
+  loadSeries("Pink Panther");
+});
+
+
+// =====================================
+// CIJELI EKRAN
+// =====================================
+
+document.getElementById("fullscreenButton")
+.addEventListener("click", function() {
+  const area = document.getElementById("videoArea");
+
+  if (document.fullscreenElement) {
+    document.exitFullscreen();
+  } else if (area.requestFullscreen) {
+    area.requestFullscreen().catch(function(error) {
+      addDiagnostic(
+        "GREŠKA",
+        "Cijeli ekran nije dostupan: " + error.message
+      );
+    });
+  }
+});
+
+
+// =====================================
+// YOUTUBE API JE SPREMAN
+// =====================================
+
+window.onYouTubeIframeAPIReady = function() {
   addDiagnostic("INFO", "YouTube API je učitan.");
 
   try {
-
     player = new YT.Player("player", {
-
       width: "100%",
       height: "100%",
 
@@ -366,27 +647,23 @@ window.onYouTubeIframeAPIReady = function() {
       },
 
       events: {
-
         onReady: function() {
-
           playerReady = true;
 
           tomButton.disabled = false;
           pinkButton.disabled = false;
 
           setStatus(
-            "✅ YouTube player je spreman! Izaberi crtani film."
+            "✅ YouTube player je spreman! Izaberi seriju."
           );
 
           addDiagnostic(
             "USPJEH",
             "YouTube player je uspješno pokrenut."
           );
-
         },
 
         onStateChange: function(event) {
-
           if (event.data === YT.PlayerState.PLAYING) {
             setStatus("▶️ Crtani film se reproducira.");
           }
@@ -403,12 +680,32 @@ window.onYouTubeIframeAPIReady = function() {
             setStatus("⏳ Video se učitava...");
           }
 
+          // Ažuriraj izabranu epizodu kada se promijeni video.
+          if (
+            event.data === YT.PlayerState.PLAYING ||
+            event.data === YT.PlayerState.PAUSED
+          ) {
+            const index = player.getPlaylistIndex();
+
+            if (
+              index >= 0 &&
+              index < currentEpisodes.length
+            ) {
+              currentIndex = index;
+              episodeSelect.value = currentIndex;
+
+              episodeTitle.textContent =
+                currentSeries + " – epizoda " +
+                (currentIndex + 1);
+
+              updateEpisodeControls();
+            }
+          }
         },
 
         onError: function(event) {
-
           const messages = {
-            2: "Neispravan ID videa.",
+            2: "Neispravan ID videa ili liste.",
             5: "YouTube ne može pokrenuti ovaj video.",
             100: "Video je obrisan, privatan ili nedostupan.",
             101: "Vlasnik ne dozvoljava ugrađivanje videa.",
@@ -417,10 +714,12 @@ window.onYouTubeIframeAPIReady = function() {
           };
 
           const message =
-            messages[event.data] || "Nepoznata YouTube greška.";
+            messages[event.data] ||
+            "Nepoznata YouTube greška.";
 
           setStatus(
-            "❌ YouTube greška " + event.data + ": " + message
+            "❌ YouTube greška " +
+            event.data + ": " + message
           );
 
           addDiagnostic(
@@ -433,112 +732,32 @@ window.onYouTubeIframeAPIReady = function() {
             event.data,
             message
           );
-
         }
-
       }
-
     });
 
   } catch (error) {
-
     addDiagnostic(
       "GREŠKA",
-      "Greška pri pravljenju YouTube playera: " + error.message
+      "Greška pri pravljenju playera: " + error.message
     );
-
   }
-
 };
 
 
 // =====================================
-// DUGME TOM I JERRY
-// =====================================
-
-tomButton.addEventListener("click", function() {
-
-  if (!playerReady || !player) {
-
-    addDiagnostic(
-      "GREŠKA",
-      "YouTube player još nije spreman."
-    );
-
-    return;
-  }
-
-  try {
-
-    setStatus("⏳ Učitavam Tom i Jerry...");
-
-    player.loadVideoById("rR1BANhKz58");
-
-  } catch (error) {
-
-    addDiagnostic(
-      "GREŠKA",
-      "Tom i Jerry: " + error.message
-    );
-
-  }
-
-});
-
-
-// =====================================
-// DUGME PINK PANTHER
-// =====================================
-
-pinkButton.addEventListener("click", function() {
-
-  if (!playerReady || !player) {
-
-    addDiagnostic(
-      "GREŠKA",
-      "YouTube player još nije spreman."
-    );
-
-    return;
-  }
-
-  try {
-
-    setStatus("⏳ Učitavam Pink Panther...");
-
-    player.loadVideoById("io_UA3YH6Ro");
-
-  } catch (error) {
-
-    addDiagnostic(
-      "GREŠKA",
-      "Pink Panther: " + error.message
-    );
-
-  }
-
-});
-
-
-// =====================================
-// PROVJERA UČITAVANJA YOUTUBE API-JA
+// PROVJERA UČITAVANJA API-JA
 // =====================================
 
 setTimeout(function() {
-
   if (!window.YT || !window.YT.Player) {
-
     addDiagnostic(
       "GREŠKA",
       "YouTube API nije učitan. Provjeri internet ili blokiranje skripte."
     );
 
-    setStatus(
-      "❌ YouTube API nije učitan."
-    );
-
+    setStatus("❌ YouTube API nije učitan.");
   }
-
 }, 10000);
 
 </script>
