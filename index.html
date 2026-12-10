@@ -362,8 +362,8 @@ addDiagnostic("USPJEH", "Dijagnostički sistem je pokrenut.");
 const TOM_PLAYLIST =
   "PLnurtxqhggI8K3MRsOVOD6kF682zwUMp6";
 
-const PINK_CHANNEL =
-  "UCFeUyPY6W8qX8w2o6oSiRmw";
+const PINK_PLAYLIST =
+  "UUFeUyPY6W8qX8w2o6oSiRmw";
 
 const MAX_EPISODES = 20;
 
@@ -516,12 +516,12 @@ function loadSeries(series) {
     }
 
     if (series === "Pink Panther") {
-      player.loadPlaylist({
-        list: PINK_CHANNEL,
-        listType: "user_uploads",
-        index: 0
-      });
-    }
+  player.loadPlaylist({
+    list: PINK_PLAYLIST,
+    listType: "playlist",
+    index: 0
+  });
+}
 
     // Sačekaj da YouTube vrati listu.
     setTimeout(function() {
