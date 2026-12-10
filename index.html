@@ -179,6 +179,112 @@ footer {
   padding: 20px;
   color: #94a3b8;
 }
+
+
+/* =====================================
+   KVIZ SISTEM
+===================================== */
+
+#quizOverlay {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(2, 6, 23, 0.96);
+  align-items: center;
+  justify-content: center;
+  padding: 15px;
+  overflow-y: auto;
+}
+
+#quizCard {
+  width: 100%;
+  max-width: 550px;
+  background: #1e293b;
+  border: 2px solid #3b82f6;
+  border-radius: 18px;
+  padding: 25px;
+  text-align: center;
+  box-shadow: 0 0 30px rgba(59,130,246,0.3);
+}
+
+#quizCard h2 {
+  color: #93c5fd;
+  margin-top: 0;
+}
+
+#quizTimer {
+  color: #facc15;
+  font-weight: bold;
+  margin-bottom: 15px;
+}
+
+#quizQuestion {
+  font-size: 19px;
+  line-height: 1.5;
+  margin: 20px 0;
+}
+
+.quizAnswer {
+  background: #334155;
+  border: 2px solid #475569;
+  margin: 10px 0;
+  padding: 14px;
+  border-radius: 10px;
+  width: 100%;
+  color: white;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.quizAnswer:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.quizAnswer:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+#quizFeedback {
+  display: none;
+  margin-top: 18px;
+  padding: 15px;
+  border-radius: 10px;
+  line-height: 1.6;
+  text-align: left;
+}
+
+#quizFeedback.wrong {
+  display: block;
+  background: #7f1d1d;
+  border: 1px solid #ef4444;
+}
+
+#quizFeedback.correct {
+  display: block;
+  background: #14532d;
+  border: 1px solid #22c55e;
+}
+
+#quizRetry {
+  display: none;
+  background: #d97706;
+  margin-top: 15px;
+}
+
+#quizProgress {
+  color: #94a3b8;
+  font-size: 13px;
+  margin-top: 15px;
+}
+
+/* Omogućava prikaz kviza preko videa */
+
+#videoArea {
+  position: relative;
+}
+  
 </style>
 </head>
 
@@ -233,6 +339,42 @@ footer {
         ⛶ Cijeli ekran
       </button>
     </div>
+
+
+<!-- =====================================
+     KVIZ PROZOR
+===================================== -->
+
+<div id="quizOverlay">
+
+  <div id="quizCard">
+
+    <h2>🧠 VRIJEME ZA KVIZ!</h2>
+
+    <p id="quizTimer">
+      Odgovori tačno da nastaviš gledanje.
+    </p>
+
+    <h3 id="quizQuestion">
+      Pitanje se učitava...
+    </h3>
+
+    <div id="quizAnswers"></div>
+
+    <div id="quizFeedback"></div>
+
+    <button id="quizRetry" type="button">
+      🔄 Pokušaj ponovo
+    </button>
+
+    <p id="quizProgress">
+      Odgovori na pitanje za nastavak videa.
+    </p>
+
+  </div>
+
+</div>
+    
 
     <p id="episodeCount">Nema učitanih epizoda.</p>
 
@@ -408,6 +550,507 @@ function setStatus(message) {
   addDiagnostic("INFO", message);
 }
 
+  
+// =====================================
+// KVIZ SISTEM - VERZIJA 54
+// =====================================
+
+const QUIZ_INTERVAL = 90;
+
+let nextQuizTime = QUIZ_INTERVAL;
+let quizPausedTime = 0;
+let quizActive = false;
+let quizQuestionIndex = 0;
+let quizTimerStarted = false;
+
+const quizOverlay =
+  document.getElementById("quizOverlay");
+
+const quizQuestion =
+  document.getElementById("quizQuestion");
+
+const quizAnswers =
+  document.getElementById("quizAnswers");
+
+const quizFeedback =
+  document.getElementById("quizFeedback");
+
+const quizRetry =
+  document.getElementById("quizRetry");
+
+const quizProgress =
+  document.getElementById("quizProgress");
+
+// =====================================
+// PITANJA I ODGOVORI
+// =====================================
+
+const quizQuestions = [
+
+  {
+    question: "Ko je Jerry u crtanom filmu Tom i Jerry?",
+
+    answers: [
+      "Mačka",
+      "Miš",
+      "Pas",
+      "Zec"
+    ],
+
+    correct: 1,
+
+    explanation:
+      "Jerry je mali smeđi miš. Tom je mačka koja ga stalno pokušava uhvatiti."
+  },
+
+  {
+    question: "Koje je boje Pink Panther?",
+
+    answers: [
+      "Plave",
+      "Zelene",
+      "Roze",
+      "Žute"
+    ],
+
+    correct: 2,
+
+    explanation:
+      "Pink Panther je poznati crtani lik ružičaste, odnosno roze boje."
+  },
+
+  {
+    question: "Kako se zove mačka iz crtanog filma Tom i Jerry?",
+
+    answers: [
+      "Jerry",
+      "Tom",
+      "Spike",
+      "Butch"
+    ],
+
+    correct: 1,
+
+    explanation:
+      "Tom je mačka, dok je Jerry miš. Njih dvojica su glavni likovi crtanog filma."
+  },
+
+  {
+    question: "Koja životinja je Spike u Tom i Jerry?",
+
+    answers: [
+      "Pas",
+      "Mačka",
+      "Miš",
+      "Ptica"
+    ],
+
+    correct: 0,
+
+    explanation:
+      "Spike je pas koji se često ljuti na Toma kada pravi probleme."
+  },
+
+  {
+    question: "Da li Pink Panther uglavnom govori u svojim klasičnim crtanim filmovima?",
+
+    answers: [
+      "Da, stalno govori",
+      "Ne, uglavnom je nijem",
+      "Govori samo kada je ljut",
+      "Govori samo sa Tomom"
+    ],
+
+    correct: 1,
+
+    explanation:
+      "Klasični Pink Panther crtani filmovi poznati su po tome što Pink Panther uglavnom ne govori."
+  },
+
+  {
+    question: "Ko najčešće pokušava uhvatiti Jerryja?",
+
+    answers: [
+      "Spike",
+      "Pink Panther",
+      "Tom",
+      "Mali miš"
+    ],
+
+    correct: 2,
+
+    explanation:
+      "Tom je mačka koja u većini epizoda pokušava uhvatiti Jerryja, ali mu to često ne uspije."
+  },
+
+  {
+    question: "Koja životinja je Jerry?",
+
+    answers: [
+      "Mačka",
+      "Miš",
+      "Pas",
+      "Konj"
+    ],
+
+    correct: 1,
+
+    explanation:
+      "Jerry je miš, a Tom je mačka. To je osnovni odnos glavnih likova serije."
+  },
+
+  {
+    question: "Koji je glavni lik crtanog filma Pink Panther?",
+
+    answers: [
+      "Plavi pas",
+      "Sivi miš",
+      "Ružičasti panter",
+      "Crna mačka"
+    ],
+
+    correct: 2,
+
+    explanation:
+      "Glavni lik je ružičasti panter, poznat po svom posebnom hodu i humoru."
+  }
+
+];
+
+// =====================================
+// RESET KVIZ VREMENA
+// =====================================
+
+function resetQuizClock() {
+
+  nextQuizTime = QUIZ_INTERVAL;
+
+  quizPausedTime = 0;
+
+  quizActive = false;
+
+  quizQuestionIndex = 0;
+
+  quizOverlay.style.display = "none";
+
+  addDiagnostic(
+    "INFO",
+    "Kviz je resetovan za novu epizodu."
+  );
+
+}
+
+// =====================================
+// PRIKAZ PITANJA
+// =====================================
+
+function showQuiz() {
+
+  if (quizActive || !playerReady || !player)
+    return;
+
+  quizActive = true;
+
+  try {
+
+    quizPausedTime = player.getCurrentTime();
+
+    player.pauseVideo();
+
+    const question =
+      quizQuestions[
+        quizQuestionIndex % quizQuestions.length
+      ];
+
+    quizQuestion.textContent = question.question;
+
+    quizAnswers.innerHTML = "";
+
+    quizFeedback.style.display = "none";
+
+    quizFeedback.className = "";
+
+    quizFeedback.textContent = "";
+
+    quizRetry.style.display = "none";
+
+    quizProgress.textContent =
+      "Pitanje " +
+      ((quizQuestionIndex % quizQuestions.length) + 1) +
+      " od " +
+      quizQuestions.length;
+
+    question.answers.forEach(function(answer, index) {
+
+      const button = document.createElement("button");
+
+      button.className = "quizAnswer";
+
+      button.textContent = answer;
+
+      button.type = "button";
+
+      button.addEventListener("click", function() {
+
+        checkQuizAnswer(index);
+
+      });
+
+      quizAnswers.appendChild(button);
+
+    });
+
+    quizOverlay.style.display = "flex";
+
+    document.getElementById("quizTimer").textContent =
+      "⏸ Video je zaustavljen. Odgovori na pitanje!";
+
+    setStatus(
+      "🧠 Kviz je aktiviran. Video čeka tačan odgovor."
+    );
+
+    addDiagnostic(
+      "INFO",
+      "Video zaustavljen na " +
+      quizPausedTime.toFixed(1) +
+      " sekundi zbog kviza."
+    );
+
+  } catch (error) {
+
+    quizActive = false;
+
+    addDiagnostic(
+      "GREŠKA",
+      "Greška pri pokretanju kviza: " + error.message
+    );
+
+  }
+
+}
+
+// =====================================
+// PROVJERA ODGOVORA
+// =====================================
+
+function checkQuizAnswer(selectedAnswer) {
+
+  if (!quizActive) return;
+
+  const question =
+    quizQuestions[
+      quizQuestionIndex % quizQuestions.length
+    ];
+
+  const answerButtons =
+    quizAnswers.querySelectorAll("button");
+
+  if (selectedAnswer === question.correct) {
+
+    answerButtons.forEach(function(button) {
+      button.disabled = true;
+    });
+
+    quizFeedback.className = "correct";
+
+    quizFeedback.textContent =
+      "✅ TAČAN ODGOVOR! Bravo! Video nastavlja tamo gdje je stao.";
+
+    quizFeedback.style.display = "block";
+
+    quizRetry.style.display = "none";
+
+    quizProgress.textContent =
+      "Uspješno si odgovorio!";
+
+    addDiagnostic(
+      "USPJEH",
+      "Korisnik je tačno odgovorio na kviz pitanje."
+    );
+
+    // Kratka pauza da korisnik vidi potvrdu.
+    setTimeout(function() {
+
+      if (!quizActive) return;
+
+      continueVideoAfterQuiz();
+
+    }, 1200);
+
+  } else {
+
+    answerButtons.forEach(function(button) {
+      button.disabled = true;
+    });
+
+    quizFeedback.className = "wrong";
+
+    quizFeedback.innerHTML = "";
+
+    const title = document.createElement("strong");
+
+    title.textContent = "❌ NETAČAN ODGOVOR!";
+
+    const explanation = document.createElement("p");
+
+    explanation.textContent =
+      "Objašnjenje: " + question.explanation;
+
+    const correctAnswer = document.createElement("p");
+
+    correctAnswer.textContent =
+      "Tačan odgovor je: " +
+      question.answers[question.correct];
+
+    quizFeedback.appendChild(title);
+
+    quizFeedback.appendChild(explanation);
+
+    quizFeedback.appendChild(correctAnswer);
+
+    quizFeedback.style.display = "block";
+
+    quizRetry.style.display = "block";
+
+    quizProgress.textContent =
+      "Pokušaj ponovo. Video je i dalje pauziran.";
+
+    addDiagnostic(
+      "UPOZORENJE",
+      "Netačan odgovor. Prikazano je objašnjenje."
+    );
+
+  }
+
+}
+
+// =====================================
+// PONOVNI POKUŠAJ
+// =====================================
+
+quizRetry.addEventListener("click", function() {
+
+  if (!quizActive) return;
+
+  quizFeedback.style.display = "none";
+
+  quizRetry.style.display = "none";
+
+  const answerButtons =
+    quizAnswers.querySelectorAll("button");
+
+  answerButtons.forEach(function(button) {
+
+    button.disabled = false;
+
+  });
+
+  quizProgress.textContent =
+    "Pokušaj ponovo i pronađi tačan odgovor.";
+
+});
+
+// =====================================
+// NASTAVAK VIDEA
+// =====================================
+
+function continueVideoAfterQuiz() {
+
+  if (!playerReady || !player) return;
+
+  try {
+
+    // Video nastavlja od tačnog mjesta pauziranja.
+    player.seekTo(quizPausedTime, true);
+
+    // Sljedeće pitanje nakon novih 90 sekundi.
+    nextQuizTime =
+      quizPausedTime + QUIZ_INTERVAL;
+
+    quizQuestionIndex++;
+
+    quizActive = false;
+
+    quizOverlay.style.display = "none";
+
+    setStatus(
+      "▶️ Tačan odgovor! Video nastavlja reprodukciju."
+    );
+
+    addDiagnostic(
+      "USPJEH",
+      "Video nastavlja od " +
+      quizPausedTime.toFixed(1) +
+      " sekundi."
+    );
+
+    player.playVideo();
+
+  } catch (error) {
+
+    addDiagnostic(
+      "GREŠKA",
+      "Greška pri nastavku videa: " + error.message
+    );
+
+  }
+
+}
+
+// =====================================
+// AUTOMATSKA PROVJERA SVAKIH 500 MS
+// =====================================
+
+function startQuizTimer() {
+
+  if (quizTimerStarted) return;
+
+  quizTimerStarted = true;
+
+  setInterval(function() {
+
+    if (!playerReady || !player) return;
+
+    if (quizActive) return;
+
+    try {
+
+      // Računamo samo dok video stvarno radi.
+      if (
+        player.getPlayerState() !==
+        YT.PlayerState.PLAYING
+      ) {
+        return;
+      }
+
+      const currentTime =
+        player.getCurrentTime();
+
+      if (
+        currentTime >= nextQuizTime
+      ) {
+
+        showQuiz();
+
+      }
+
+    } catch (error) {
+
+      addDiagnostic(
+        "GREŠKA",
+        "Greška u kviz tajmeru: " + error.message
+      );
+
+    }
+
+  }, 500);
+
+  addDiagnostic(
+    "USPJEH",
+    "Automatski kviz tajmer je pokrenut."
+  );
+
+}
 
 // =====================================
 // PRIKAZ EPIZODA
@@ -490,6 +1133,7 @@ function loadSeries(series) {
   currentSeries = series;
   currentEpisodes = [];
   currentIndex = 0;
+  resetQuizClock();
 
   episodeSelect.innerHTML =
     '<option>Učitavam epizode...</option>';
@@ -553,6 +1197,8 @@ function playEpisode(index) {
 
   currentIndex = index;
 
+resetQuizClock();
+  
   try {
     player.playVideoAt(currentIndex);
 
@@ -649,6 +1295,8 @@ window.onYouTubeIframeAPIReady = function() {
       events: {
         onReady: function() {
           playerReady = true;
+          startQuizTimer();
+resetQuizClock();
 
           tomButton.disabled = false;
           pinkButton.disabled = false;
