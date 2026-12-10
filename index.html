@@ -1,4 +1,4 @@
-```html
+VRERTOIJA 3
 <!DOCTYPE html>
 <html lang="bs">
 <head>
@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 
-<title>Moji crtani filmovi</title>
+<title>Moji crtani filmovi - Dijagnostika</title>
 
 <style>
 * {
@@ -50,7 +50,7 @@ button {
   border: none;
   border-radius: 10px;
   color: white;
-  font-size: 19px;
+  font-size: 18px;
   font-weight: bold;
   cursor: pointer;
 }
@@ -107,6 +107,50 @@ button:disabled {
   line-height: 1.5;
 }
 
+#diagnostics {
+  margin-top: 20px;
+  padding: 15px;
+  background: #020617;
+  border: 2px solid #ef4444;
+  border-radius: 10px;
+  text-align: left;
+}
+
+#diagnostics h3 {
+  color: #f87171;
+  margin-top: 0;
+}
+
+#diagnosticLog {
+  max-height: 350px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #fca5a5;
+}
+
+.log-warning {
+  color: #facc15;
+}
+
+.log-success {
+  color: #4ade80;
+}
+
+.log-info {
+  color: #93c5fd;
+}
+
+#clearLogs {
+  display: inline-block;
+  width: auto;
+  padding: 9px 15px;
+  font-size: 14px;
+  background: #475569;
+}
+
 footer {
   padding: 20px;
   color: #94a3b8;
@@ -142,6 +186,20 @@ footer {
       <div id="player"></div>
     </div>
 
+    <div id="diagnostics">
+
+      <h3>🔧 DIJAGNOSTIKA – GREŠKE</h3>
+
+      <button id="clearLogs" type="button">
+        🗑 Obriši poruke
+      </button>
+
+      <div id="diagnosticLog">
+        Čekam poruke...
+      </div>
+
+    </div>
+
   </div>
 </main>
 
@@ -150,6 +208,127 @@ footer {
 </footer>
 
 <script>
+
+// =====================================
+// DIJAGNOSTIČKI SISTEM
+// =====================================
+
+const diagnosticLog = document.getElementById("diagnosticLog");
+
+function addDiagnostic(type, message) {
+
+  const line = document.createElement("div");
+
+  const time = new Date().toLocaleTimeString();
+
+  line.textContent =
+    "[" + time + "] [" + type + "] " + message;
+
+  if (type === "UPOZORENJE") {
+    line.className = "log-warning";
+  }
+
+  if (type === "USPJEH") {
+    line.className = "log-success";
+  }
+
+  if (type === "INFO") {
+    line.className = "log-info";
+  }
+
+  diagnosticLog.appendChild(line);
+
+  diagnosticLog.scrollTop = diagnosticLog.scrollHeight;
+}
+
+// JavaScript greške
+window.addEventListener("error", function(event) {
+
+  if (event.target && event.target !== window) {
+
+    const element = event.target;
+
+    const source =
+      element.src || element.href || element.tagName;
+
+    addDiagnostic("RESURS NIJE UČITAN", source);
+
+    return;
+  }
+
+  let message = event.message || "Nepoznata JavaScript greška.";
+
+  if (event.filename) {
+    message += " | Fajl: " + event.filename;
+  }
+
+  if (event.lineno) {
+    message += " | Linija: " + event.lineno;
+  }
+
+  addDiagnostic("GREŠKA", message);
+
+}, true);
+
+// Promise greške
+window.addEventListener("unhandledrejection", function(event) {
+
+  const reason = event.reason;
+
+  addDiagnostic(
+    "PROMISE GREŠKA",
+    reason?.stack || reason?.message || String(reason)
+  );
+
+});
+
+// Presretanje console.error
+const originalConsoleError = console.error.bind(console);
+
+console.error = function(...args) {
+
+  addDiagnostic(
+    "GREŠKA",
+    args.map(arg => {
+      if (arg instanceof Error) {
+        return arg.stack || arg.message;
+      }
+      return String(arg);
+    }).join(" ")
+  );
+
+  originalConsoleError(...args);
+};
+
+// Presretanje console.warn
+const originalConsoleWarn = console.warn.bind(console);
+
+console.warn = function(...args) {
+
+  addDiagnostic(
+    "UPOZORENJE",
+    args.map(arg => String(arg)).join(" ")
+  );
+
+  originalConsoleWarn(...args);
+};
+
+// Brisanje poruka
+document.getElementById("clearLogs").addEventListener("click", function() {
+
+  diagnosticLog.innerHTML = "";
+
+  addDiagnostic("INFO", "Dijagnostički zapis je obrisan.");
+
+});
+
+addDiagnostic("USPJEH", "Dijagnostički sistem je pokrenut.");
+
+
+// =====================================
+// YOUTUBE PLAYER
+// =====================================
+
 let player = null;
 let playerReady = false;
 
@@ -158,110 +337,213 @@ const pinkButton = document.getElementById("pinkButton");
 const statusText = document.getElementById("playerStatus");
 
 function setStatus(message) {
+
   statusText.textContent = message;
+
+  addDiagnostic("INFO", message);
+
 }
 
 // YouTube poziva ovu funkciju kada se API učita.
 window.onYouTubeIframeAPIReady = function() {
 
-  player = new YT.Player("player", {
+  addDiagnostic("INFO", "YouTube API je učitan.");
 
-    width: "100%",
-    height: "100%",
+  try {
 
-    playerVars: {
-      autoplay: 0,
-      controls: 1,
-      playsinline: 1,
-      rel: 0,
-      enablejsapi: 1,
-      origin: window.location.origin
-    },
+    player = new YT.Player("player", {
 
-    events: {
+      width: "100%",
+      height: "100%",
 
-      onReady: function() {
-
-        playerReady = true;
-
-        tomButton.disabled = false;
-        pinkButton.disabled = false;
-
-        setStatus(
-          "✅ YouTube player je spreman! Izaberi crtani film."
-        );
-
+      playerVars: {
+        autoplay: 0,
+        controls: 1,
+        playsinline: 1,
+        rel: 0,
+        enablejsapi: 1,
+        origin: window.location.origin
       },
 
-      onStateChange: function(event) {
+      events: {
 
-        if (event.data === YT.PlayerState.PLAYING) {
-          setStatus("▶️ Crtani film se reproducira.");
+        onReady: function() {
+
+          playerReady = true;
+
+          tomButton.disabled = false;
+          pinkButton.disabled = false;
+
+          setStatus(
+            "✅ YouTube player je spreman! Izaberi crtani film."
+          );
+
+          addDiagnostic(
+            "USPJEH",
+            "YouTube player je uspješno pokrenut."
+          );
+
+        },
+
+        onStateChange: function(event) {
+
+          if (event.data === YT.PlayerState.PLAYING) {
+            setStatus("▶️ Crtani film se reproducira.");
+          }
+
+          if (event.data === YT.PlayerState.PAUSED) {
+            setStatus("⏸ Crtani film je pauziran.");
+          }
+
+          if (event.data === YT.PlayerState.ENDED) {
+            setStatus("⏹ Crtani film je završen.");
+          }
+
+          if (event.data === YT.PlayerState.BUFFERING) {
+            setStatus("⏳ Video se učitava...");
+          }
+
+        },
+
+        onError: function(event) {
+
+          const messages = {
+            2: "Neispravan ID videa.",
+            5: "YouTube ne može pokrenuti ovaj video.",
+            100: "Video je obrisan, privatan ili nedostupan.",
+            101: "Vlasnik ne dozvoljava ugrađivanje videa.",
+            150: "Vlasnik ne dozvoljava ugrađivanje videa.",
+            153: "YouTube ne dobija potrebne podatke o stranici."
+          };
+
+          const message =
+            messages[event.data] || "Nepoznata YouTube greška.";
+
+          setStatus(
+            "❌ YouTube greška " + event.data + ": " + message
+          );
+
+          addDiagnostic(
+            "YOUTUBE GREŠKA",
+            "Kod " + event.data + ": " + message
+          );
+
+          originalConsoleError(
+            "YouTube greška:",
+            event.data,
+            message
+          );
+
         }
-
-        if (event.data === YT.PlayerState.PAUSED) {
-          setStatus("⏸ Crtani film je pauziran.");
-        }
-
-        if (event.data === YT.PlayerState.ENDED) {
-          setStatus("⏹ Crtani film je završen.");
-        }
-
-      },
-
-      onError: function(event) {
-
-        const messages = {
-          2: "Neispravan ID videa.",
-          5: "YouTube ne može pokrenuti ovaj video.",
-          100: "Video je obrisan, privatan ili nedostupan.",
-          101: "Vlasnik ne dozvoljava ugrađivanje videa.",
-          150: "Vlasnik ne dozvoljava ugrađivanje videa.",
-          153: "YouTube ne dobija potrebne podatke o stranici."
-        };
-
-        const message =
-          messages[event.data] || "Nepoznata YouTube greška.";
-
-        setStatus(
-          "❌ YouTube greška " + event.data + ": " + message
-        );
-
-        console.error("YouTube greška:", event.data);
 
       }
 
-    }
+    });
 
-  });
+  } catch (error) {
+
+    addDiagnostic(
+      "GREŠKA",
+      "Greška pri pravljenju YouTube playera: " + error.message
+    );
+
+  }
 
 };
 
-// Dugme Tom i Jerry
+
+// =====================================
+// DUGME TOM I JERRY
+// =====================================
+
 tomButton.addEventListener("click", function() {
 
-  if (!playerReady) return;
+  if (!playerReady || !player) {
 
-  setStatus("⏳ Učitavam Tom i Jerry...");
+    addDiagnostic(
+      "GREŠKA",
+      "YouTube player još nije spreman."
+    );
 
-  player.loadVideoById("rR1BANhKz58");
+    return;
+  }
+
+  try {
+
+    setStatus("⏳ Učitavam Tom i Jerry...");
+
+    player.loadVideoById("rR1BANhKz58");
+
+  } catch (error) {
+
+    addDiagnostic(
+      "GREŠKA",
+      "Tom i Jerry: " + error.message
+    );
+
+  }
 
 });
 
-// Dugme Pink Panther
+
+// =====================================
+// DUGME PINK PANTHER
+// =====================================
+
 pinkButton.addEventListener("click", function() {
 
-  if (!playerReady) return;
+  if (!playerReady || !player) {
 
-  setStatus("⏳ Učitavam Pink Panther...");
+    addDiagnostic(
+      "GREŠKA",
+      "YouTube player još nije spreman."
+    );
 
-  player.loadVideoById("io_UA3YH6Ro");
+    return;
+  }
+
+  try {
+
+    setStatus("⏳ Učitavam Pink Panther...");
+
+    player.loadVideoById("io_UA3YH6Ro");
+
+  } catch (error) {
+
+    addDiagnostic(
+      "GREŠKA",
+      "Pink Panther: " + error.message
+    );
+
+  }
 
 });
+
+
+// =====================================
+// PROVJERA UČITAVANJA YOUTUBE API-JA
+// =====================================
+
+setTimeout(function() {
+
+  if (!window.YT || !window.YT.Player) {
+
+    addDiagnostic(
+      "GREŠKA",
+      "YouTube API nije učitan. Provjeri internet ili blokiranje skripte."
+    );
+
+    setStatus(
+      "❌ YouTube API nije učitan."
+    );
+
+  }
+
+}, 10000);
+
 </script>
 
 <script src="https://www.youtube.com/iframe_api"></script>
 
 </body>
 </html>
-```
